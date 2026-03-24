@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ProjectVault — Student Report Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: #2a2a35;
+    --accent: #7c5cfc;
+    --accent2: #c084fc;
+    --accent3: #38bdf8;
+    --text: #e8e8f0;
+    --text-muted: #6b6b80;
+    --text-dim: #9898b0;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,92,252,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,92,252,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb-1 { width: 500px; height: 500px; background: rgba(124,92,252,0.12); top: -100px; left: -100px; }
+  .orb-2 { width: 400px; height: 400px; background: rgba(56,189,248,0.08); bottom: 0; right: -100px; }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px rgba(124,92,252,0.4);
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--accent2); }
+
+  .header-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  /* ── STATS BAR ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .stat-card:hover::after { opacity: 1; }
+
+  .stat-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  /* ── MAIN GRID ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(124,92,252,0.15);
+    color: var(--accent2);
+    border: 1px solid rgba(124,92,252,0.3);
+  }
+
+  .badge-green {
+    background: rgba(74,222,128,0.1);
+    color: var(--green);
+    border-color: rgba(74,222,128,0.3);
+  }
+
+  /* ── FORM ── */
+  .form-body { padding: 20px; }
+
+  .form-group { margin-bottom: 16px; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,92,252,0.12);
+  }
+  input::placeholder { color: var(--text-muted); }
+  select option { background: var(--surface); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .file-drop {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: var(--bg);
+  }
+  .file-drop:hover {
+    border-color: var(--accent);
+    background: rgba(124,92,252,0.05);
+  }
+  .file-drop-icon { font-size: 24px; margin-bottom: 8px; }
+  .file-drop-text { font-size: 13px; color: var(--text-muted); }
+  .file-drop-text strong { color: var(--accent2); }
+  .file-name-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--green);
+    margin-top: 6px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 12px 20px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(124,92,252,0.3);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(124,92,252,0.45);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-danger {
+    background: rgba(248,113,113,0.1);
+    color: var(--red);
+    border: 1px solid rgba(248,113,113,0.3);
+    width: auto;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .btn-danger:hover { background: rgba(248,113,113,0.2); }
+
+  /* ── RIGHT PANEL ── */
+  .right-col { display: flex; flex-direction: column; gap: 20px; }
+
+  /* ── SEARCH ── */
+  .search-bar-wrap {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
+    font-size: 15px;
+  }
+  #searchInput {
+    padding-left: 38px;
+    flex: 1;
+  }
+
+  .filter-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip:hover, .chip.active {
+    border-color: var(--accent);
+    background: rgba(124,92,252,0.12);
+    color: var(--accent2);
+  }
+
+  /* ── REPORT CARDS ── */
+  .reports-list { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
+
+  .report-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: start;
+    transition: border-color 0.2s, transform 0.15s;
+    animation: slideIn 0.3s ease forwards;
+    cursor: pointer;
+  }
+  .report-card:hover {
+    border-color: var(--accent);
+    transform: translateX(2px);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .report-card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .report-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .report-card-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .status-submitted { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-pending { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+  .status-review { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+
+  .report-actions { display: flex; gap: 8px; align-items: center; }
+
+  .icon-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    padding: 6px 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover {
+    background: rgba(124,92,252,0.15);
+    border-color: var(--accent);
+    color: var(--accent2);
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+  }
+  .no-results .no-icon { font-size: 32px; margin-bottom: 12px; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 80vh;
+    overflow-y: auto;
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .modal-close {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { color: var(--red); border-color: var(--red); }
+
+  .modal-body { padding: 24px; }
+
+  .detail-row {
+    display: flex;
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+  .detail-key {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    min-width: 110px;
+    padding-top: 2px;
+  }
+  .detail-val {
+    font-size: 14px;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .doc-preview {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 8px;
+  }
+  .doc-preview .key { color: var(--accent2); }
+  .doc-preview .val { color: var(--green); }
+  .doc-preview .num { color: var(--accent3); }
+  .doc-preview .str { color: var(--yellow); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--surface);
+    border: 1px solid var(--green);
+    border-radius: var(--radius-sm);
+    padding: 14px 20px;
+    font-size: 13px;
+    color: var(--green);
+    font-family: 'DM Mono', monospace;
+    z-index: 200;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* ── MONGO SHELL ── */
+  .mongo-shell {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--text-dim);
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .mongo-shell .prompt { color: var(--green); }
+  .mongo-shell .cmd { color: var(--text); }
+  .mongo-shell .out { color: var(--text-muted); font-style: italic; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 500px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🗄️</div>
+      <div>
+        <div class="logo-text">Project<span>Vault</span></div>
+        <div style="font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;">Student Report Management System</div>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div>👤 Om Shanti · 23CS30036</div>
+      <div>🏫 IIT Kharagpur · DBMS Lab</div>
+      <div style="color:var(--accent2);">MongoDB NoSQL Backend</div>
+    </div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-label">📁 Total Reports</div>
+      <div class="stat-num" id="statTotal">0</div>
+      <div class="stat-sub">across all years</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">✅ Submitted</div>
+      <div class="stat-num" id="statSubmitted" style="color:var(--green)">0</div>
+      <div class="stat-sub">reports approved</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">👨‍🏫 Supervisors</div>
+      <div class="stat-num" id="statSupervisors" style="color:var(--accent3)">0</div>
+      <div class="stat-sub">faculty assigned</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">📅 This Year</div>
+      <div class="stat-num" id="statYear" style="color:var(--accent2)">0</div>
+      <div class="stat-sub">2024 submissions</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-grid">
+
+    <!-- LEFT: UPLOAD FORM -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">📤 Upload Report <span class="badge">INSERT</span></div>
+        </div>
+        <div class="form-body">
+
+          <div class="form-group">
+            <label>Student Name</label>
+            <input type="text" id="fName" placeholder="e.g. Om Shanti" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Roll Number</label>
+              <input type="text" id="fRoll" placeholder="23CS30036" />
+            </div>
+            <div class="form-group">
+              <label>Year</label>
+              <select id="fYear">
+                <option value="2021">2021</option>
+                <option value="2022">2022</option>
+                <option value="2023">2023</option>
+                <option value="2024" selected>2024</option>
+                <option value="2025">2025</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Project Title</label>
+            <input type="text" id="fTitle" placeholder="e.g. Student Report Management System..." />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Supervisor</label>
+              <input type="text" id="fSupervisor" placeholder="Dr. Name" />
+            </div>
+            <div class="form-group">
+              <label>Department</label>
+              <select id="fDept">
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="ME">ME</option>
+                <option value="EE">EE</option>
+                <option value="CE">CE</option>
+                <option value="MA">MA</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Submission Date</label>
+            <input type="date" id="fDate" />
+          </div>
+
+          <div class="form-group">
+            <label>Status</label>
+            <select id="fStatus">
+              <option value="submitted">Submitted</option>
+              <option value="pending">Pending Review</option>
+              <option value="review">Under Review</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Abstract / Description</label>
+            <textarea id="fAbstract" placeholder="Brief description of the project..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Report File</label>
+            <div class="file-drop" id="fileDrop" onclick="document.getElementById('fileInput').click()">
+              <div class="file-drop-icon">📎</div>
+              <div class="file-drop-text"><strong>Click to attach</strong> or drag & drop</div>
+              <div class="file-drop-text" style="margin-top:4px;font-size:11px;">PDF, DOCX up to 20MB</div>
+              <div class="file-name-display" id="fileNameDisplay"></div>
+            </div>
+            <input type="file" id="fileInput" accept=".pdf,.docx" style="display:none" onchange="handleFile(this)" />
+          </div>
+
+          <button class="btn btn-primary" onclick="insertReport()">
+            🚀 Insert into MongoDB Collection
+          </button>
+        </div>
+      </div>
+
+      <!-- Mongo Shell -->
+      <div class="panel" style="margin-top:20px">
+        <div class="panel-header">
+          <div class="panel-title">🟢 MongoDB Shell <span class="badge-green badge">LIVE</span></div>
+        </div>
+        <div class="mongo-shell" id="mongoShell">
+          <div><span class="prompt">projectvault&gt; </span><span class="cmd">db.reports.find({})</span></div>
+          <div class="out">// Waiting for queries...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: SEARCH + RESULTS -->
+    <div class="right-col">
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🔍 Search & Filter <span class="badge">FIND</span></div>
+        </div>
+        <div style="padding:14px 20px;border-bottom:1px solid var(--border)">
+          <div class="search-bar-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search by name, title, supervisor, roll..." oninput="renderCards()" />
+          </div>
+        </div>
+        <div class="filter-chips" id="filterChips">
+          <div class="chip active" data-filter="all" onclick="setFilter('all',this)">All</div>
+          <div class="chip" data-filter="submitted" onclick="setFilter('submitted',this)">✅ Submitted</div>
+          <div class="chip" data-filter="pending" onclick="setFilter('pending',this)">⏳ Pending</div>
+          <div class="chip" data-filter="review" onclick="setFilter('review',this)">🔍 Under Review</div>
+          <div class="chip" data-filter="2024" onclick="setFilter('2024',this)">2024</div>
+          <div class="chip" data-filter="2023" onclick="setFilter('2023',this)">2023</div>
+          <div class="chip" data-filter="CSE" onclick="setFilter('CSE',this)">CSE</div>
+          <div class="chip" data-filter="ECE" onclick="setFilter('ECE',this)">ECE</div>
+        </div>
+        <div class="reports-list" id="reportsList">
+          <div class="no-results">
+            <div class="no-icon">🗂️</div>
+            <div>No reports yet. Upload your first report!</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Report Details</div>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let reports = JSON.parse(localStorage.getItem('pv_reports') || '[]');
+let activeFilter = 'all';
+
+// Seed sample data if empty
+if (reports.length === 0) {
+  reports = [
+    {
+      _id: genId(), name: "Om Shanti", roll: "23CS30036", year: "2024",
+      title: "Student Project Report Management System using NoSQL Database",
+      supervisor: "Dr. A. Bhattacharya", dept: "CSE", status: "submitted",
+      date: "2024-04-30", abstract: "Centralized MongoDB-based system for managing academic project reports with flexible document storage and efficient retrieval.",
+      fileName: "report_23CS30036.pdf", insertedAt: new Date().toISOString()
+    },
+    {
+      _id: genId(), name: "Priya Mehta", roll: "23CS30042", year: "2024",
+      title: "Real-Time Anomaly Detection using Stream Processing",
+      supervisor: "Dr. S. Chakraborty", dept: "CSE", status: "review",
+      date: "2024-04-28", abstract: "Kafka + Spark Streaming pipeline for detecting anomalies in financial transaction data.",
+      fileName: "report_23CS30042.pdf", insertedAt: new Date().toISOString()
+    },
+    {
+      _id: genId(), name: "Rahul Nair", roll: "23ECE0055", year: "2023",
+      title: "Federated Learning for IoT Security",
+      supervisor: "Dr. P. Kumar", dept: "ECE", status: "submitted",
+      date: "2023-11-15", abstract: "Privacy-preserving ML model training across distributed IoT devices without centralizing data.",
+      fileName: "report_23ECE0055.pdf", insertedAt: new Date().toISOString()
+    },
+    {
+      _id: genId(), name: "Sneha Gupta", roll: "23CS30078", year: "2024",
+      title: "Graph Neural Networks for Drug Discovery",
+      supervisor: "Dr. A. Bhattacharya", dept: "CSE", status: "pending",
+      date: "2024-05-01", abstract: "Applying GNN architectures to predict molecular properties for pharmaceutical applications.",
+      fileName: "report_23CS30078.pdf", insertedAt: new Date().toISOString()
+    },
+  ];
+  save();
+}
+
+function genId() {
+  return 'oid_' + Math.random().toString(36).substr(2,9) + Date.now().toString(36);
+}
+
+function save() {
+  localStorage.setItem('pv_reports', JSON.stringify(reports));
+}
+
+// ── STATS ──
+function updateStats() {
+  document.getElementById('statTotal').textContent = reports.length;
+  document.getElementById('statSubmitted').textContent = reports.filter(r => r.status === 'submitted').length;
+  const supervisors = new Set(reports.map(r => r.supervisor)).size;
+  document.getElementById('statSupervisors').textContent = supervisors;
+  document.getElementById('statYear').textContent = reports.filter(r => r.year === '2024').length;
+}
+
+// ── FILE HANDLER ──
+function handleFile(input) {
+  const file = input.files[0];
+  if (file) {
+    document.getElementById('fileNameDisplay').textContent = '✓ ' + file.name;
+  }
+}
+
+// ── INSERT ──
+function insertReport() {
+  const name = document.getElementById('fName').value.trim();
+  const roll = document.getElementById('fRoll').value.trim();
+  const title = document.getElementById('fTitle').value.trim();
+  const supervisor = document.getElementById('fSupervisor').value.trim();
+  const year = document.getElementById('fYear').value;
+  const dept = document.getElementById('fDept').value;
+  const status = document.getElementById('fStatus').value;
+  const date = document.getElementById('fDate').value;
+  const abstract = document.getElementById('fAbstract').value.trim();
+  const fileInput = document.getElementById('fileInput');
+  const fileName = fileInput.files[0] ? fileInput.files[0].name : 'no_file.pdf';
+
+  if (!name || !roll || !title || !supervisor) {
+    showToast('⚠ Please fill all required fields', true);
+    return;
+  }
+
+  const doc = {
+    _id: genId(), name, roll, year, title, supervisor, dept, status,
+    date: date || new Date().toISOString().split('T')[0],
+    abstract, fileName, insertedAt: new Date().toISOString()
+  };
+
+  reports.unshift(doc);
+  save();
+  addShellLine(`db.reports.insertOne({ name: "${name}", title: "${title.substring(0,30)}...", dept: "${dept}" })`, `WriteResult({ "nInserted": 1, "_id": "${doc._id}" })`);
+  renderCards();
+  updateStats();
+  showToast('✅ Report inserted into reports collection!');
+  clearForm();
+}
+
+function clearForm() {
+  ['fName','fRoll','fTitle','fSupervisor','fAbstract'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fileInput').value = '';
+  document.getElementById('fileNameDisplay').textContent = '';
+}
+
+// ── FILTER ──
+function setFilter(val, el) {
+  activeFilter = val;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderCards();
+}
+
+// ── RENDER ──
+function renderCards() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = reports.filter(r => {
+    const matchSearch = !q || 
+      r.name.toLowerCase().includes(q) ||
+      r.title.toLowerCase().includes(q) ||
+      r.supervisor.toLowerCase().includes(q) ||
+      r.roll.toLowerCase().includes(q) ||
+      r.dept.toLowerCase().includes(q);
+    const matchFilter = activeFilter === 'all' || r.status === activeFilter || r.year === activeFilter || r.dept === activeFilter;
+    return matchSearch && matchFilter;
+  });
+
+  const list = document.getElementById('reportsList');
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="no-results"><div class="no-icon">🔎</div><div>No reports match your query.</div><div style="font-size:11px;margin-top:8px;color:var(--text-muted)">db.reports.find({ query: "${q || activeFilter}" }) → 0 results</div></div>`;
+
+    // Shell
+    if (q) addShellLine(`db.reports.find({ $text: { $search: "${q}" } })`, `// 0 documents`);
+    return;
+  }
+
+  list.innerHTML = filtered.map((r, i) => `
+    <div class="report-card" onclick="openModal('${r._id}')" style="animation-delay:${i*40}ms">
+      <div>
+        <div class="report-card-title">${r.title}</div>
+        <div class="report-card-meta">
+          <span>👤 ${r.name}</span>
+          <span>🎓 ${r.roll}</span>
+          <span>👨‍🏫 ${r.supervisor}</span>
+          <span>📅 ${r.date}</span>
+          <span>🏛 ${r.dept}</span>
+          <span><span class="status-dot status-${r.status}"></span> ${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>
+        </div>
+      </div>
+      <div class="report-actions" onclick="event.stopPropagation()">
+        <button class="icon-btn" onclick="openModal('${r._id}')" title="View">👁</button>
+        <button class="btn-danger btn" onclick="deleteReport('${r._id}')" title="Delete">🗑</button>
+      </div>
+    </div>
+  `).join('');
+
+  if (q) addShellLine(`db.reports.find({ $text: { $search: "${q}" } })`, `// ${filtered.length} document(s) returned`);
+}
+
+// ── DELETE ──
+function deleteReport(id) {
+  reports = reports.filter(r => r._id !== id);
+  save();
+  addShellLine(`db.reports.deleteOne({ _id: ObjectId("${id}") })`, `DeleteResult({ "deletedCount": 1 })`);
+  renderCards();
+  updateStats();
+  showToast('🗑 Report deleted from collection');
+}
+
+// ── MODAL ──
+function openModal(id) {
+  const r = reports.find(r => r._id === id);
+  if (!r) return;
+  document.getElementById('modalTitle').textContent = r.title;
+
+  const statusColors = { submitted: 'var(--green)', pending: 'var(--yellow)', review: 'var(--accent3)' };
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="detail-row"><div class="detail-key">Student</div><div class="detail-val">${r.name}</div></div>
+    <div class="detail-row"><div class="detail-key">Roll No.</div><div class="detail-val"><span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--accent2)">${r.roll}</span></div></div>
+    <div class="detail-row"><div class="detail-key">Department</div><div class="detail-val">${r.dept}</div></div>
+    <div class="detail-row"><div class="detail-key">Supervisor</div><div class="detail-val">${r.supervisor}</div></div>
+    <div class="detail-row"><div class="detail-key">Year</div><div class="detail-val">${r.year}</div></div>
+    <div class="detail-row"><div class="detail-key">Submitted</div><div class="detail-val">${r.date}</div></div>
+    <div class="detail-row"><div class="detail-key">Status</div><div class="detail-val"><span class="status-dot status-${r.status}"></span> <span style="color:${statusColors[r.status]};font-weight:600;text-transform:capitalize;">${r.status}</span></div></div>
+    <div class="detail-row"><div class="detail-key">File</div><div class="detail-val"><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--accent3)">📎 ${r.fileName}</span></div></div>
+    ${r.abstract ? `<div class="detail-row"><div class="detail-key">Abstract</div><div class="detail-val" style="color:var(--text-dim);font-size:13px;line-height:1.6">${r.abstract}</div></div>` : ''}
+
+    <div style="margin-top:16px;margin-bottom:8px;font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">MongoDB Document</div>
+    <div class="doc-preview">{<br>
+&nbsp;&nbsp;<span class="key">"_id"</span>: <span class="val">ObjectId("${r._id}")</span>,<br>
+&nbsp;&nbsp;<span class="key">"name"</span>: <span class="str">"${r.name}"</span>,<br>
+&nbsp;&nbsp;<span class="key">"roll"</span>: <span class="str">"${r.roll}"</span>,<br>
+&nbsp;&nbsp;<span class="key">"dept"</span>: <span class="str">"${r.dept}"</span>,<br>
+&nbsp;&nbsp;<span class="key">"title"</span>: <span class="str">"${r.title.substring(0,40)}..."</span>,<br>
+&nbsp;&nbsp;<span class="key">"supervisor"</span>: <span class="str">"${r.supervisor}"</span>,<br>
+&nbsp;&nbsp;<span class="key">"year"</span>: <span class="num">${r.year}</span>,<br>
+&nbsp;&nbsp;<span class="key">"status"</span>: <span class="str">"${r.status}"</span>,<br>
+&nbsp;&nbsp;<span class="key">"submission_date"</span>: ISODate(<span class="str">"${r.date}"</span>),<br>
+&nbsp;&nbsp;<span class="key">"file"</span>: <span class="str">"${r.fileName}"</span><br>
+}</div>
+
+    <div style="margin-top:16px">
+      <button class="btn btn-danger" onclick="deleteReport('${r._id}');closeModalDirect()" style="width:100%">🗑 Delete from Collection</button>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+  addShellLine(`db.reports.findOne({ _id: ObjectId("${r._id}") })`, `// 1 document returned`);
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+// ── SHELL ──
+function addShellLine(cmd, out) {
+  const shell = document.getElementById('mongoShell');
+  const ts = new Date().toLocaleTimeString('en-US', { hour12: false });
+  shell.innerHTML += `<div style="margin-top:8px;"><span style="color:var(--text-muted);font-size:10px;">[${ts}]</span> <span class="prompt">projectvault&gt; </span><span class="cmd">${cmd}</span></div>`;
+  shell.innerHTML += `<div class="out">→ ${out}</div>`;
+  shell.scrollTop = shell.scrollHeight;
+}
+
+// ── TOAST ──
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = isError ? 'var(--red)' : 'var(--green)';
+  t.style.color = isError ? 'var(--red)' : 'var(--green)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── INIT ──
+document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+updateStats();
+renderCards();
+addShellLine('db.reports.find({}).sort({ insertedAt: -1 })', `// ${reports.length} document(s) in collection`);
+</script>
+</body>
+</html>
